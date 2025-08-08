@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>SF Padel Métricas</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SF Padel Métricas">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1456A0">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-white text-gray-900">
+  <div id="root" class="min-h-screen"></div>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script type="text/babel">
+    const { useMemo, useState } = React;
+    const rankings = [
+      { rank: 1, player: "Alvaro", W: 5, L: 1, T: 1, diff: 30, pts: 99 },
+      { rank: 2, player: "Sidney", W: 3, L: 1, T: 3, diff: 20, pts: 94 },
+      { rank: 3, player: "Eduardo", W: 4, L: 1, T: 2, diff: 12, pts: 90 },
+      { rank: 4, player: "Macho", W: 3, L: 3, T: 1, diff: 10, pts: 89 },
+      { rank: 5, player: "Manrique L", W: 3, L: 2, T: 2, diff: 6, pts: 87 },
+      { rank: 6, player: "Johnny", W: 3, L: 3, T: 1, diff: 6, pts: 87 },
+      { rank: 7, player: "Marco", W: 4, L: 2, T: 1, diff: 2, pts: 85 },
+      { rank: 8, player: "Daniel", W: 2, L: 3, T: 2, diff: 0, pts: 84 },
+      { rank: 9, player: "Manrique M", W: 2, L: 4, T: 1, diff: -2, pts: 83 },
+      { rank: 10, player: "Tony", W: 2, L: 4, T: 1, diff: -14, pts: 77 },
+      { rank: 11, player: "José V", W: 2, L: 4, T: 1, diff: -22, pts: 73 },
+      { rank: 12, player: "Victor", W: 1, L: 6, T: 0, diff: -48, pts: 60 },
+    ];
+    const matches = [
+      { round: 1, court: 1, a: ["Marco", "Victor"], b: ["Tony", "Manrique M"], scoreA: 13, scoreB: 11 },
+      { round: 1, court: 2, a: ["Daniel", "José V"], b: ["Johnny", "Sidney"], scoreA: 12, scoreB: 12 },
+      { round: 1, court: 3, a: ["Alvaro", "Eduardo"], b: ["Manrique L", "Macho"], scoreA: 14, scoreB: 10 },
+      { round: 2, court: 1, a: ["Eduardo", "Marco"], b: ["Alvaro", "Victor"], scoreA: 15, scoreB: 9 },
+      { round: 2, court: 2, a: ["Johnny", "José V"], b: ["Daniel", "Sidney"], scoreA: 8, scoreB: 16 },
+      { round: 2, court: 3, a: ["Manrique M", "Macho"], b: ["Tony", "Manrique L"], scoreA: 12, scoreB: 12 },
+      { round: 3, court: 1, a: ["Marco", "Daniel"], b: ["Eduardo", "Sidney"], scoreA: 12, scoreB: 12 },
+      { round: 3, court: 2, a: ["Tony", "Victor"], b: ["Alvaro", "Manrique M"], scoreA: 8, scoreB: 16 },
+      { round: 3, court: 3, a: ["Johnny", "Macho"], b: ["José V", "Manrique L"], scoreA: 11, scoreB: 13 },
+      { round: 4, court: 1, a: ["Marco", "Sidney"], b: ["Eduardo", "Daniel"], scoreA: 13, scoreB: 11 },
+      { round: 4, court: 2, a: ["José V", "Manrique M"], b: ["Alvaro", "Manrique L"], scoreA: 7, scoreB: 17 },
+      { round: 4, court: 3, a: ["Tony", "Victor"], b: ["Johnny", "Macho"], scoreA: 7, scoreB: 17 },
+      { round: 5, court: 1, a: ["Marco", "Manrique L"], b: ["Alvaro", "Sidney"], scoreA: 6, scoreB: 18 },
+      { round: 5, court: 2, a: ["Johnny", "Daniel"], b: ["Eduardo", "Macho"], scoreA: 11, scoreB: 13 },
+      { round: 5, court: 3, a: ["José V", "Victor"], b: ["Tony", "Manrique M"], scoreA: 7, scoreB: 17 },
+      { round: 6, court: 1, a: ["Manrique M", "Sidney"], b: ["Alvaro", "Eduardo"], scoreA: 11, scoreB: 13 },
+      { round: 6, court: 2, a: ["Johnny", "Daniel"], b: ["Marco", "Macho"], scoreA: 13, scoreB: 11 },
+      { round: 6, court: 3, a: ["Tony", "Victor"], b: ["José V", "Manrique L"], scoreA: 7, scoreB: 17 },
+      { round: 7, court: 1, a: ["Manrique L", "Sidney"], b: ["Alvaro", "Eduardo"], scoreA: 12, scoreB: 12 },
+      { round: 7, court: 2, a: ["Johnny", "Macho"], b: ["Daniel", "Manrique M"], scoreA: 15, scoreB: 9 },
+      { round: 7, court: 3, a: ["José V", "Victor"], b: ["Marco", "Tony"], scoreA: 9, scoreB: 15 },
+    ];
+    const allPlayers = Array.from(new Set(matches.flatMap(m => [...m.a, ...m.b]))).sort((a,b)=>a.localeCompare(b,"es"));
+    function StatCard({ label, value, sub }) {
+      return (
+        <div className="rounded-2xl border p-4 shadow-sm">
+          <div className="text-sm text-gray-500">{label}</div>
+          <div className="text-3xl font-semibold">{value}</div>
+          {sub ? <div className="text-xs text-gray-500 mt-1">{sub}</div> : null}
+        </div>
+      );
+    }
+    function useWithAgainst(playerA, playerB) {
+      return React.useMemo(() => {
+        if (!playerA || !playerB) return null;
+        const withGames = [];
+        const againstGames = [];
+        for (const m of matches) {
+          const aHasA = m.a.includes(playerA);
+          const bHasA = m.b.includes(playerA);
+          const aHasB = m.a.includes(playerB);
+          const bHasB = m.b.includes(playerB);
+          if ((aHasA && aHasB) || (bHasA && bHasB)) {
+            const score = aHasA && aHasB ? m.scoreA : m.scoreB;
+            withGames.push({ round: m.round, score });
+          }
+          if ((aHasA && bHasB) || (bHasA && aHasB)) {
+            const score = aHasA && bHasB ? m.scoreA : m.scoreB;
+            againstGames.push({ round: m.round, score });
+          }
+        }
+        const avg = (arr) => (arr.length ? (arr.reduce((s,g)=>s+g.score,0) / arr.length) : 0);
+        return { withGames, againstGames, avgWith: avg(withGames), avgAgainst: avg(againstGames) };
+      }, [playerA, playerB]);
+    }
+    function App() {
+      const [playerA, setPlayerA] = React.useState("");
+      const [playerB, setPlayerB] = React.useState("");
+      const stats = useWithAgainst(playerA, playerB);
+      return (
+        <div className="p-6 space-y-8 max-w-6xl mx-auto">
+          <header className="flex items-center justify-between pt-safe">
+            <h1 className="text-2xl md:text-3xl font-bold">SF Padel Métricas</h1>
+            <div className="text-sm text-gray-500">Furati • 8 de Agosto</div>
+          </header>
+          <section className="grid gap-4 md:grid-cols-3 items-end">
+            <div>
+              <label className="block text-sm font-medium mb-1">Jugador A</label>
+              <select className="w-full rounded-xl border p-2" value={playerA} onChange={(e)=>setPlayerA(e.target.value)}>
+                <option value="">— Seleccionar —</option>
+                {allPlayers.map(p => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Comparar con / contra</label>
+              <select className="w-full rounded-xl border p-2" value={playerB} onChange={(e)=>setPlayerB(e.target.value)}>
+                <option value="">— Seleccionar —</option>
+                {allPlayers.filter(p=>p!==playerA).map(p => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </div>
+            <div className="flex gap-3">
+              <button className="rounded-xl border px-4 py-2 shadow-sm" onClick={()=>{setPlayerA(""); setPlayerB("");}}>Reiniciar</button>
+            </div>
+          </section>
+          <section>
+            <h2 className="text-xl font-semibold mb-3">Impacto de pareja para <span className="font-bold">{playerA || "…"}</span> con <span className="font-bold">{playerB || "…"}</span></h2>
+            {playerA && playerB && stats ? (
+              <div className="grid gap-4 md:grid-cols-4">
+                <StatCard label="Partidos juntos" value={stats.withGames.length} />
+                <StatCard label="Promedio juntos" value={stats.avgWith.toFixed(2)} sub="Promedio de puntos de su pareja" />
+                <StatCard label="Partidos en contra" value={stats.againstGames.length} />
+                <StatCard label="Promedio vs" value={stats.avgAgainst.toFixed(2)} sub="Promedio de puntos del equipo del Jugador A contra B" />
+              </div>
+            ) : (
+              <div className="text-gray-500 text-sm">Selecciona dos jugadores para ver promedios.</div>
+            )}
+          </section>
+          {playerA && playerB && stats && (
+            <section className="grid md:grid-cols-2 gap-6">
+              <div className="rounded-2xl border p-4">
+                <div className="font-semibold mb-2">Juntos</div>
+                <ul className="text-sm space-y-1">
+                  {stats.withGames.length ? stats.withGames.map((g, idx) => (
+                    <li key={idx} className="flex justify-between"><span>Ronda {g.round}</span><span className="font-medium">{g.score} pts</span></li>
+                  )) : <li className="text-gray-500">No jugaron juntos</li>}
+                </ul>
+              </div>
+              <div className="rounded-2xl border p-4">
+                <div className="font-semibold mb-2">En contra</div>
+                <ul className="text-sm space-y-1">
+                  {stats.againstGames.length ? stats.againstGames.map((g, idx) => (
+                    <li key={idx} className="flex justify-between"><span>Ronda {g.round}</span><span className="font-medium">{g.score} pts</span></li>
+                  )) : <li className="text-gray-500">No jugaron en contra</li>}
+                </ul>
+              </div>
+            </section>
+          )}
+          <section>
+            <h2 className="text-xl font-semibold mb-3">Ranking</h2>
+            <div className="overflow-x-auto rounded-2xl border">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-gray-50 text-left">
+                    <th className="p-2">Pos</th>
+                    <th className="p-2">Jugador</th>
+                    <th className="p-2">W</th>
+                    <th className="p-2">L</th>
+                    <th className="p-2">T</th>
+                    <th className="p-2">Diff</th>
+                    <th className="p-2">Pts</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rankings.map(r => (
+                    <tr key={r.player} className="odd:bg-white even:bg-gray-50">
+                      <td className="p-2">{r.rank}</td>
+                      <td className="p-2 font-medium">{r.player}</td>
+                      <td className="p-2">{r.W}</td>
+                      <td className="p-2">{r.L}</td>
+                      <td className="p-2">{r.T}</td>
+                      <td className="p-2">{r.diff}</td>
+                      <td className="p-2">{r.pts}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section>
+            <h2 className="text-xl font-semibold mb-3">Resultados</h2>
+            <div className="overflow-x-auto rounded-2xl border">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-gray-50 text-left">
+                    <th className="p-2">Ronda</th>
+                    <th className="p-2">Cancha</th>
+                    <th className="p-2">Pareja A</th>
+                    <th className="p-2">Pareja B</th>
+                    <th className="p-2">Marcador</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {matches.map((m,i) => (
+                    <tr key={i} className="odd:bg-white even:bg-gray-50">
+                      <td className="p-2">{m.round}</td>
+                      <td className="p-2">{m.court}</td>
+                      <td className="p-2">{m.a.join(" & ")}</td>
+                      <td className="p-2">{m.b.join(" & ")}</td>
+                      <td className="p-2">{m.scoreA} – {m.scoreB}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <footer className="text-xs text-gray-500 pt-4 pb-safe">Tip: añade a la pantalla de inicio para modo a pantalla completa.</footer>
+        </div>
+      );
+    }
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
